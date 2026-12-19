@@ -404,7 +404,8 @@ resetting the HDFS namespace.
 -   [x] Preserve the Hadoop test input and downloaded verification copy under `data/samples/`.
 -   [x] Create the initial Git commit (`f5f4b80` — `Initial EduPredict project structure and documentation`); verify the working tree is clean.
 -   [ ] Define the educational dataset schema.
--   [ ] Obtain or prepare a suitable sample dataset.
+-   [x] Download the OULAD research dataset from the official UCI repository and verify its archive and seven extracted CSV files.
+-   [ ] Profile data quality, validate relationships, and document the final dataset mappings and limitations.
 -   [ ] Document dataset source, fields, assumptions and limitations.
 -   [ ] Set up MongoDB and verify CRUD operations.
 -   [ ] Build the initial FastAPI service.
@@ -643,3 +644,22 @@ unverified.
 *This document is the working project decision log and roadmap. Update
 checkboxes only after verification, and revise dates when actual
 progress requires it.*
+
+---
+
+<!-- OULAD DATASET DOCUMENTATION UPDATE — 2026-12-19 -->
+### Dataset acquisition progress — 19 December 2026
+
+- [x] Downloaded the OULAD archive from the UCI repository.
+- [x] Verified ZIP archive integrity.
+- [x] Extracted all seven expected CSV files into `data/raw/oulad/`.
+- [x] Recorded initial row counts and column headers.
+- [ ] Profile missing values, duplicates, and invalid records.
+- [ ] Validate keys and relationships across all seven files.
+- [ ] Finalise source-to-project field mappings and analytical labels.
+- [ ] Build and test reproducible ingestion and cleaning scripts.
+- [ ] Upload validated datasets to HDFS.
+
+The download and structural inspection do not constitute full data-quality
+validation. The original archive and extracted source files are preserved
+as raw inputs.

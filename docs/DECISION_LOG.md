@@ -166,10 +166,41 @@ For each decision, record:
 
 ---
 
+### D-014 — Use OULAD as the initial real-world learning analytics dataset
+
+**Date:** 19 December 2026  
+**Status:** Selected; download and validation pending
+
+**Decision:** Use the Open University Learning Analytics Dataset (OULAD) as the initial real-world dataset for EduPredict's educational analytics and machine-learning work. Prefer the official Open University source or its official UCI repository mirror over third-party Kaggle copies.
+
+**Reason:**
+- OULAD provides real educational data covering student information, course presentations, registrations, assessments, assessment results, and virtual learning environment (VLE) interactions.
+- Its student outcome labels support an initial investigation of academic performance and course-withdrawal risk.
+- Using an established research dataset gives us a documented, reproducible starting point rather than relying entirely on invented records.
+
+**Important limitations and assumptions:**
+- A course withdrawal in OULAD must not automatically be described as permanent institutional dropout.
+- VLE activity is not equivalent to physical class attendance; the dataset does not provide a conventional attendance table.
+- OULAD is based on the Open University's context and must not be presented as representative of Pakistani institutions.
+- Dataset fields and labels must be inspected before finalising our data dictionary, feature engineering, or prediction targets.
+- The dataset is distributed under CC BY 4.0; attribution and licence requirements must be respected.
+
+**Validation required before acceptance:**
+1. Download the official archive successfully.
+2. Verify archive integrity.
+3. Confirm the expected seven CSV files are present.
+4. Inspect headers, row counts, missing values, and relationships between files.
+5. Document source, licence, field mappings, assumptions, and limitations.
+6. Keep the small existing Hadoop test CSV files as infrastructure fixtures; do not replace them with OULAD.
+
+**Implementation consequence:** Keep the original downloaded archive under `data/raw/` and place the extracted source files under `data/raw/oulad/`. Any cleaned or transformed versions must be stored separately under the project's processed-data structure. The dataset is not considered validated until the checks above pass.
+
 ## Change history
 
 | Date | Change |
 |---|---|
 | 19 Dec 2026 | Initial decision log created; D-001 through D-013 recorded. |
+| 19 Dec 2026 | D-014 was added after using OULAD dataset |
+
 
 *Update this file whenever a material architecture, security, scope, or deployment decision is made. Update the roadmap separately when milestone status changes.*

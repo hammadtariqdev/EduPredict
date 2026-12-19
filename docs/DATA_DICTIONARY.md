@@ -281,3 +281,50 @@ At ingestion, validate:
 8. Whether sample data will be synthetic, public, or institution-provided with permission.
 
 *This is a first schema contract, not a claim that these fields are mandated by the institution. Revise it when the original specification or actual source dataset is available.*
+
+---
+
+<!-- OULAD DATASET DOCUMENTATION UPDATE — 2026-12-19 -->
+## OULAD source dataset inventory
+
+**Source:** Open University Learning Analytics Dataset (OULAD), obtained
+from the UCI Machine Learning Repository.
+
+**Local archive:** `data/raw/oulad_uci.zip`  
+**Extracted source directory:** `data/raw/oulad/`  
+**Licence:** CC BY 4.0.
+
+The initial extraction contains these source files:
+
+| File | Rows | Main contents |
+|---|---:|---|
+| `assessments.csv` | 206 | Assessment definitions, types, dates and weights |
+| `courses.csv` | 22 | Course module presentations and duration |
+| `studentAssessment.csv` | 173,912 | Assessment submissions and scores |
+| `studentInfo.csv` | 32,593 | Student demographic attributes and final result |
+| `studentRegistration.csv` | 32,593 | Registration and unregistration dates |
+| `studentVle.csv` | 10,655,280 | Student VLE interactions and click counts |
+| `vle.csv` | 6,364 | VLE activity-site metadata |
+
+These counts and headers were observed during extraction on 19 December 2026.
+They are an initial inventory, not a complete data-quality report.
+
+### Source-to-project mapping cautions
+
+- OULAD's `id_student` is a source dataset identifier. Do not expose it as a
+  direct identity in analytical outputs; define a pseudonymous `student_key`.
+- `final_result` contains OULAD course outcome categories. Document the
+  precise target definition before using it for prediction.
+- A `Withdrawn` outcome represents withdrawal in the relevant course
+  presentation; it does not establish permanent institutional dropout.
+- `studentVle.sum_click` represents recorded VLE interaction counts, not
+  physical class attendance.
+- OULAD does not provide a conventional physical attendance table.
+- Do not assume that OULAD's source fields map one-to-one to the proposed
+  institutional data contracts elsewhere in this document.
+
+### Validation status
+
+Archive integrity, expected file presence, initial row counts, and headers
+have been checked. Missing-value profiling, duplicate checks, referential
+integrity, field semantics, and final mappings remain pending.
