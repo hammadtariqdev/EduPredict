@@ -1,0 +1,175 @@
+# EduPredict — Architecture Decision Log
+
+**Project:** EduPredict — Big Data Educational Analytics and Prediction System  
+**Academic deadline:** 6 January 2027  
+**Log started:** 19 December 2026  
+**Status:** Active
+
+This file records why important technical and scope decisions were made. The project roadmap tracks milestones and completion; this log preserves the reasoning behind decisions. Do not silently rewrite an accepted decision. Add a superseding decision if circumstances change.
+
+## Decision record format
+
+For each decision, record:
+- **Status:** Proposed, Accepted, Superseded, or Rejected
+- **Context:** The problem or requirement
+- **Decision:** What we will do
+- **Reasoning:** Why this option was selected
+- **Alternatives considered:** Other plausible choices
+- **Consequences:** Trade-offs, constraints, and follow-up work
+- **Verification:** Evidence required before marking implementation complete
+
+---
+
+## D-001 — Academic requirements take priority
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** The academic submission deadline is 6 January 2027.
+- **Decision:** Complete and verify the academic project before investing heavily in optional production features.
+- **Reasoning:** A smaller working submission is more valuable than an ambitious but incomplete system.
+- **Alternatives considered:** Build production-grade infrastructure before the academic workflow.
+- **Consequences:** Prioritise required features, integration, documentation, and demonstration. Defer optional cloud, advanced streaming, and extensive hardening.
+- **Verification:** All required project functions have a reproducible demonstration and documented test evidence.
+
+## D-002 — Develop locally before adding deployment complexity
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** The project must be portable, but container networking and multi-PC setup add risk.
+- **Decision:** Keep a working single-PC baseline. Add container deployment and optional multi-PC Hadoop only after local workflows are verified.
+- **Reasoning:** This protects the deadline and keeps a reliable presentation path.
+- **Alternatives considered:** Start with a multi-PC cluster or containerise every component immediately.
+- **Consequences:** Configuration must be externalised; the current local Hadoop installation must remain intact until alternatives are tested.
+- **Verification:** The single-PC setup can be started and demonstrated from documented instructions.
+
+## D-003 — Hybrid containerisation
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** Infrastructure should be reproducible without slowing application development.
+- **Decision:** Use Podman on Fedora and Compose-compatible definitions where practical. Develop FastAPI and analytics code as normal project components; containerise them when useful.
+- **Reasoning:** This is a lower-risk progression than containerising everything at the outset.
+- **Alternatives considered:** Install every dependency directly on every machine; containerise the entire stack immediately.
+- **Consequences:** Pin versions, document service dependencies, externalise settings, and use persistent storage.
+- **Verification:** Container services survive restart and pass the same functional checks as the local baseline.
+
+## D-004 — Multi-PC Hadoop is optional before submission
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** A second computer may be available, but networking and runtime compatibility are not yet verified.
+- **Decision:** Single-PC Hadoop is the required baseline; a second-node cluster is an optional extension before the deadline.
+- **Reasoning:** The project must remain demonstrable if the second PC is unavailable.
+- **Alternatives considered:** Make a multi-PC cluster a prerequisite for completion.
+- **Consequences:** Do not make application code depend on fixed hostnames or IP addresses.
+- **Verification:** The single-PC demonstration works independently of the second computer.
+
+## D-005 — Portability through configuration
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** The project should be presentable on different computers.
+- **Decision:** Avoid hardcoded personal home paths and machine IP addresses. Use environment variables, example configuration, setup scripts, sample data, and documented ports and versions.
+- **Reasoning:** Configuration-based deployment is more reproducible and easier to transfer.
+- **Alternatives considered:** Machine-specific paths and manual undocumented setup.
+- **Consequences:** Provide `.env.example`, setup instructions, initialisation scripts, and a single-PC profile.
+- **Verification:** A clean setup can be completed on a second machine using only documented steps.
+
+## D-006 — Use real Hadoop HDFS and MapReduce
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** The project requirements include distributed educational-data storage and processing using Hadoop.
+- **Decision:** Use actual HDFS for the analytical datasets and actual Hadoop MapReduce for the required distributed-processing demonstration.
+- **Reasoning:** A Pandas-only workflow or local simulation would not demonstrate the required Hadoop capabilities.
+- **Alternatives considered:** Use local files or Pandas as a substitute for HDFS/MapReduce.
+- **Consequences:** Ingestion must produce HDFS-compatible datasets and MapReduce jobs must read from and write to HDFS.
+- **Verification:** A real job runs through Hadoop/YARN and its output is inspected in HDFS.
+
+## D-007 — Python application and analytics stack
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** The project needs an API, data preparation, and machine-learning workflow.
+- **Decision:** Use FastAPI for the backend, Pandas for data preparation, Scikit-learn for machine learning, and Jupyter for exploration. PySpark may be evaluated as an addition, not a replacement for the required MapReduce demonstration.
+- **Reasoning:** This stack supports a clear separation between API, preparation, and model development.
+- **Alternatives considered:** Put all logic in notebooks or use one framework for every layer.
+- **Consequences:** Keep reusable code outside notebooks and expose application functionality through API services.
+- **Verification:** API endpoints, data-preparation scripts, and model training scripts can be run independently.
+
+## D-008 — Preserve the verified Hadoop baseline
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** The local Hadoop 3.5.0 setup has been verified.
+- **Decision:** Do not remove or overwrite the working local Hadoop setup until a replacement deployment has passed equivalent checks.
+- **Reasoning:** The verified setup is the safest academic demonstration fallback.
+- **Alternatives considered:** Replace the local setup immediately with containers.
+- **Consequences:** Container work must use separate configuration and persistent directories.
+- **Verification:** HDFS and MapReduce continue to work after any deployment experiment.
+
+## D-009 — Separate application accounts from educational analytics data
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** The specification names HDFS for distributed educational-data storage and lists MongoDB Compass and Shell in the software requirements. It does not prescribe the exact MongoDB data model.
+- **Decision:** Use MongoDB with FastAPI for application accounts and operational application records. Use HDFS for large educational and analytical datasets, with Hadoop MapReduce for distributed processing.
+- **Reasoning:** Both named technologies have distinct, non-duplicative responsibilities. MongoDB is suitable for application records; HDFS is the analytical data lake for the Hadoop workflow.
+- **Alternatives considered:** Store all records in MongoDB; store all application and analytics data in HDFS; duplicate all student and academic records in both.
+- **Consequences:** Keep application identity and limited student master records in MongoDB. Keep attendance, enrolments, assessments, results, activity events, and analytical feature datasets in HDFS. Use a pseudonymous `student_key` in analytical files and protect the mapping to the real student record.
+- **Security constraints:** Never store plaintext passwords. Store only strong password hashes. Apply role-based authorization in FastAPI. Restrict access to identity mapping data.
+- **Verification:** MongoDB CRUD and authentication tests pass; HDFS ingestion and MapReduce tests pass; the data flow does not unnecessarily duplicate personally identifiable information.
+
+## D-010 — Keep application users distinct from student records
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** Not every student needs an application login, and not every application user is a student.
+- **Decision:** Model `users` (login identities) separately from `students` (student master records). A student may optionally be linked to a user account; staff accounts need not be linked to a student.
+- **Reasoning:** This avoids assuming that every student is a system user and supports staff/admin access.
+- **Alternatives considered:** One collection for both login accounts and student profiles.
+- **Consequences:** Use separate identifiers. Enforce unique email/username for users and unique institutional student ID / analytics key for student records.
+- **Verification:** Test creation of a student without a login, a staff user without a student profile, and an optional linked student account.
+
+## D-011 — Use a minimal initial role model
+
+- **Date:** 19 December 2026
+- **Status:** Proposed for implementation
+- **Context:** The requirements call for authentication and role management but do not define exact role names or permissions.
+- **Decision:** Start with three configurable roles: `admin`, `analyst`, and `viewer`. Keep role definitions and permission names in MongoDB rather than hardcoding role names throughout endpoint logic.
+- **Reasoning:** This covers administration, analytical work, and read-only demonstration access without inventing a large institutional hierarchy.
+- **Alternatives considered:** Add separate teacher, student, department-head, and registrar roles immediately.
+- **Consequences:** Additional roles can be introduced when the original specification or actual workflows justify them. A role grants permissions; FastAPI checks permissions on protected endpoints.
+- **Verification:** Test allowed and denied actions for each role. Confirm an unauthorised user cannot read or modify protected student data.
+
+## D-012 — Use pseudonymous keys in HDFS datasets
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** Educational datasets may contain personal information, but analytical workflows generally need stable joins rather than names or contact details.
+- **Decision:** Use a stable, non-meaningful `student_key` in HDFS files. Keep any mapping between that key and a real student profile in the access-controlled application data layer.
+- **Reasoning:** This reduces unnecessary exposure of direct identifiers while preserving joins across academic datasets.
+- **Alternatives considered:** Put names, email addresses, phone numbers, and institutional IDs in every analytical CSV.
+- **Consequences:** Ingestion must generate or assign stable keys and validate referential integrity. Sample data should be synthetic unless a permitted dataset is confirmed.
+- **Verification:** Check that analytical exports contain no direct personal identifiers and that joins remain consistent across files.
+
+## D-013 — Treat undefined academic labels and fields as explicit assumptions
+
+- **Date:** 19 December 2026
+- **Status:** Accepted
+- **Context:** The roadmap does not define grade scales, dropout labels, attendance codes, or all source fields.
+- **Decision:** Record provisional field definitions in the data dictionary and mark unknown institutional rules as assumptions requiring confirmation.
+- **Reasoning:** Silent assumptions can produce misleading models and inaccurate academic claims.
+- **Alternatives considered:** Guess institutional rules and treat them as official.
+- **Consequences:** The first dataset version must document field meanings, allowed values, units, null handling, and limitations. Dropout labels must not be inferred from inactivity alone.
+- **Verification:** Every field used in model training has a documented definition and source. Target labels are validated before model evaluation.
+
+---
+
+## Change history
+
+| Date | Change |
+|---|---|
+| 19 Dec 2026 | Initial decision log created; D-001 through D-013 recorded. |
+
+*Update this file whenever a material architecture, security, scope, or deployment decision is made. Update the roadmap separately when milestone status changes.*
