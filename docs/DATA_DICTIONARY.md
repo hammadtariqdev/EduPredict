@@ -1,8 +1,8 @@
 # EduPredict — Data Dictionary and Dataset Contract
 
-**Version:** 0.1 (initial design)  
-**Date:** 19 December 2026  
-**Status:** Proposed schema; validate against the original institutional specification and actual dataset before production use.
+**Version:** 0.2
+**Date:** 24 December 2026
+**Status:** Proposed institutional schema with an audited OULAD research-dataset profile. See the validation status in Section 9.
 
 ## 1. Purpose and boundaries
 
@@ -283,6 +283,212 @@ At ingestion, validate:
 *This is a first schema contract, not a claim that these fields are mandated by the institution. Revise it when the original specification or actual source dataset is available.*
 
 ---
+## 9. OULAD source dataset and validation profile
+
+### 9.1 Dataset source and inventory
+
+**Dataset:** Open University Learning Analytics Dataset (OULAD)
+**Source:** UCI Machine Learning Repository
+**Licence:** CC BY 4.0
+**Extracted source directory:** `data/raw/oulad/`
+**Original ZIP archive:** Not currently present in the working tree.
+
+The extracted dataset contains seven CSV files:
+
+| File | Data rows | Main contents |
+|---|---:|---|
+| `assessments.csv` | 206 | Assessment definitions, types, dates and weights |
+| `courses.csv` | 22 | Course module presentations and duration |
+| `studentAssessment.csv` | 173,912 | Student assessment submissions and scores |
+| `studentInfo.csv` | 32,593 | Student attributes and final results |
+| `studentRegistration.csv` | 32,593 | Registration and unregistration dates |
+| `studentVle.csv` | 10,655,280 | Student VLE interactions and click counts |
+| `vle.csv` | 6,364 | VLE activity-site metadata |
+
+The row counts above refer to data rows, excluding CSV headers.
+
+The extracted source files are preserved as immutable inputs. Do not
+overwrite, rename, or directly clean these files. Store transformed data
+separately under `data/processed/` and in separate HDFS paths.
+
+### 9.2 Source-to-project mapping cautions
+
+- OULAD's `id_student` is a source dataset identifier. Analytical outputs
+  should use a pseudonymous `student_key` rather than expose source
+  identifiers unnecessarily.
+- `final_result` contains OULAD course-presentation outcome categories.
+  Define the prediction target and observation window before model training.
+- A `Withdrawn` outcome represents withdrawal from the relevant course
+  presentation. It does not establish permanent institutional dropout.
+- `studentVle.sum_click` represents recorded VLE interaction counts.
+  It is not a measure of physical class attendance.
+- OULAD does not provide a conventional physical-attendance table.
+- OULAD source fields do not necessarily map one-to-one to the proposed
+  institutional CSV contracts in Sections 3–5.
+- Treat `?` as a missing-value marker where it occurs. Do not convert it
+  automatically to zero.
+- Negative presentation-relative dates are valid source values and must
+  not automatically be discarded.
+
+### 9.3 Important source relationships and identifiers
+
+Use the following source relationships when validating OULAD records:
+
+| Purpose | Source fields |
+|---|---|
+| Course presentation identity | `code_module`, `code_presentation` |
+| Student-course presentation identity | `code_module`, `code_presentation`, `id_student` |
+| VLE activity-site reference | `id_site` |
+| VLE interaction date | `date` |
+| VLE interaction count | `sum_click` |
+
+The composite key examined for repeated VLE records is:
+
+`(code_module, code_presentation, id_student, id_site, date)`
+
+The source's `studentVle.csv` file contains 10,655,280 data rows and
+has a recorded size of 453,836,331 bytes.
+
+### 9.4 Initial data-quality audit findings
+
+The initial audit identified the following missing-value counts:
+
+| File / field | Missing-value count |
+|---|---:|
+| `studentInfo.csv` — `imd_band` | 1,111 |
+| `studentRegistration.csv` — `date_unregistration` | 22,521 |
+| `studentRegistration.csv` — `date_registration` | 45 |
+| `assessments.csv` — `date` | 11 |
+| `studentAssessment.csv` — `score` | 173 |
+| `vle.csv` — `week_from` | 5,243 |
+| `vle.csv` — `week_to` | 5,243 |
+
+Additional findings:
+
+- Referential integrity checks across the audited source relationships
+  passed.
+- `studentVle.sum_click` has a minimum observed value of 1 and a maximum
+  observed value of 6,977.
+- The repeated-record investigation found that the VLE source contains
+  repeated composite keys, including groups with differing click values.
+- Repeated records must be detected and classified before downstream
+  aggregation. They must not be silently discarded or assumed to be
+  additive.
+
+These findings describe the audited dataset. They do not establish that
+every source value is error-free or that every missing value should be
+imputed.
+
+### 9.5 VLE repeated-record classification — Hadoop Job 1
+
+The first Hadoop Streaming job classified records sharing the VLE
+composite key.
+
+**HDFS input:**
+
+`/edupredict/input/oulad/studentVle.csv`
+
+**HDFS output:**
+
+`/edupredict/output/vle-quality-run-1`
+
+Verified results:
+
+| Metric | Result |
+|---|---:|
+| Input data rows | 10,655,280 |
+| Unique composite keys | 6,844,815 |
+| Identical repeated groups | 435,431 |
+| Conflicting repeated groups | 1,179,074 |
+| Total repeated groups | 1,614,505 |
+| Rows beyond the first occurrence | 2,195,960 |
+
+The inspection program verified that the output contained no invalid
+classification rows. Conflicting examples were also checked against the
+original source CSV.
+
+This job establishes that repeated records are present in the source
+dataset and distinguishes identical repeats from conflicting repeats.
+
+### 9.6 VLE aggregation — Hadoop Job 2
+
+The second Hadoop Streaming job processed the VLE source using the
+aggregation pipeline.
+
+**HDFS input:**
+
+`/edupredict/input/oulad/studentVle.csv`
+
+**HDFS output:**
+
+`/edupredict/output/vle-aggregation-max-run-1`
+
+The completed job produced two reducer part files and an HDFS `_SUCCESS`
+marker.
+
+Verified counters:
+
+| Metric | Result |
+|---|---:|
+| Valid input rows | 10,655,280 |
+| Unique keys | 6,844,815 |
+| Identical repeated keys | 435,431 |
+| Conflicting repeated keys | 1,179,074 |
+| Output composite-key records | 8,459,320 |
+| Rows collapsed | 2,195,960 |
+| Minimum scenario total | 24,682,486 |
+| Maximum scenario total | 34,402,738 |
+| Sum scenario total | 39,605,099 |
+| Selected click total | 34,402,738 |
+
+The complete HDFS output was independently inspected using the
+aggregation inspection program.
+
+**Validation result:** zero validation errors. The output key counts,
+input counts, repeated-record classifications and aggregate totals
+matched the expected validation results.
+
+The aggregation policy and the rationale for selecting the primary
+analytical scenario are documented separately in the project decision
+log. The alternative totals are retained for analytical comparison.
+
+### 9.7 Week-four withdrawal prediction contract
+
+The initial OULAD-based withdrawal prediction feature specification is
+maintained separately in:
+
+[`WEEK4_WITHDRAWAL_FEATURE_SPEC.md`](WEEK4_WITHDRAWAL_FEATURE_SPEC.md)
+
+It defines a proposed prediction checkpoint at the end of
+presentation-relative day 28.
+
+The feature specification must be validated against the actual source
+fields, cohort rules, processing outputs and leakage checks before its
+features are treated as production-ready.
+
+Do not use information recorded after the prediction checkpoint to
+predict an outcome at that checkpoint.
+
+### 9.8 Current validation status
+
+| Area | Status |
+|---|---|
+| Seven source CSV files extracted | Completed |
+| Initial file structure and row-count checks | Completed |
+| Missing-value profiling | Completed |
+| Audited referential integrity checks | Passed |
+| VLE repeated-record classification | Completed and inspected |
+| VLE aggregation Hadoop job | Completed |
+| Full aggregation output validation | Passed |
+| Withdrawal feature engineering | Requires implementation and validation |
+| Prediction model training and evaluation | Pending |
+| Production ingestion and application integration | Pending |
+
+The OULAD audit and Hadoop processing results provide a verified
+foundation for subsequent feature engineering. They do not mean that
+the full EduPredict application or prediction system is complete.
+
+
 
 <!-- OULAD DATASET DOCUMENTATION UPDATE — 2026-12-19 -->
 ## OULAD source dataset inventory
@@ -290,8 +496,8 @@ At ingestion, validate:
 **Source:** Open University Learning Analytics Dataset (OULAD), obtained
 from the UCI Machine Learning Repository.
 
-**Local archive:** `data/raw/oulad_uci.zip`  
-**Extracted source directory:** `data/raw/oulad/`  
+**Local archive:** `data/raw/oulad_uci.zip`
+**Extracted source directory:** `data/raw/oulad/`
 **Licence:** CC BY 4.0.
 
 The initial extraction contains these source files:
@@ -328,3 +534,31 @@ They are an initial inventory, not a complete data-quality report.
 Archive integrity, expected file presence, initial row counts, and headers
 have been checked. Missing-value profiling, duplicate checks, referential
 integrity, field semantics, and final mappings remain pending.
+
+
+---
+
+## OULAD audit status and week-four prediction contract
+
+The seven extracted OULAD CSV files are present under `data/raw/oulad/`.
+Initial row counts, headers, missing-value markers and selected relationships
+have been inspected. The detailed audit reports are retained in `reports/`.
+
+Important findings and handling rules:
+
+- Use `(code_module, code_presentation)` when validating course/presentation
+  references.
+- Use `(code_module, code_presentation, id_student)` as the student-course
+  presentation identity.
+- Treat `?` as missing where it occurs; do not convert it to zero.
+- Negative presentation-relative dates are not automatically invalid.
+- Repeated `studentVle.csv` keys require classification before aggregation.
+  The composite key under investigation is
+  `(code_module, code_presentation, id_student, id_site, date)`.
+- Do not silently remove repeated VLE records or assume conflicting
+  `sum_click` values should be summed.
+
+The week-four withdrawal prediction specification is maintained separately in
+[`WEEK4_WITHDRAWAL_FEATURE_SPEC.md`](WEEK4_WITHDRAWAL_FEATURE_SPEC.md).
+It defines a day-28 prediction checkpoint. Its feature calculations and
+cohort rules remain subject to implementation validation.
