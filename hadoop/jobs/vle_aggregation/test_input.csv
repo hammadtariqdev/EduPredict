@@ -1,0 +1,12 @@
+
+code_module,code_presentation,id_student,id_site,date,sum_click
+AAA,2013J,100,500,-10,4
+AAA,2013J,100,500,-10,4
+AAA,2013J,101,500,-10,3
+AAA,2013J,101,500,-10,8
+AAA,2013J,102,500,-10,5
+BBB,2013J,200,600,0,2
+CCC,2013J,,700,1,4
+DDD,2013J,300,800,2,-1
+EEE,2013J,400,900,3,abc
+bad,row
