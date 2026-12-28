@@ -195,12 +195,40 @@ For each decision, record:
 
 **Implementation consequence:** Keep the original downloaded archive under `data/raw/` and place the extracted source files under `data/raw/oulad/`. Any cleaned or transformed versions must be stored separately under the project's processed-data structure. The dataset is not considered validated until the checks above pass.
 
+## D-016 — Define a duplicate-resolution policy for VLE click aggregation
+
+- **Date:** 24 December 2026
+- **Status:** Proposed
+- **Context:** The OULAD `studentVle.csv` dataset contains repeated records for the composite key `(code_module, code_presentation, id_student, id_site, date)`. Some repeated records have identical `sum_click` values, while others have conflicting values. These records must be handled consistently before VLE activity can be used for analytical features.
+- **Decision:** Use the following provisional aggregation policy:
+  1. Preserve the original `sum_click` value when a composite key occurs once.
+  2. Collapse identical repeated records into one record.
+  3. For conflicting repeated records, use the maximum `sum_click` value as the primary analytical value.
+  4. Exclude invalid input records from the aggregated output and count them separately.
+  5. Retain minimum, maximum, and sum scenarios as sensitivity-analysis alternatives.
+- **Reasoning:** Collapsing identical repetitions prevents exact duplicate records from inflating activity totals. Selecting the maximum for conflicting repetitions avoids automatically adding potentially duplicated observations together. Retaining alternative scenarios makes the effect of this assumption measurable.
+- **Important limitation:** OULAD does not prescribe a conflict-resolution rule for these records. The maximum is an analytical assumption, not verified source truth. If conflicting records represent additive partial observations, maximum-based aggregation may underestimate activity. The results must therefore be interpreted with this limitation in mind.
+- **Alternatives considered:** Keep the minimum conflicting value; keep the maximum; sum conflicting values; or defer conflict resolution until further source investigation.
+- **Consequences:** The current Hadoop aggregation job implements the maximum scenario as its primary output. Its policy must be documented consistently in the data dictionary and feature-generation workflow. Any later policy change must be recorded as a superseding decision, and affected analytical outputs must be regenerated.
+- **Verification:** The Hadoop aggregation job completed successfully against the full HDFS input. It processed 10,655,280 valid rows and produced 8,459,320 composite-key records. The results were:
+  - Unique keys: 6,844,815
+  - Identical repeated keys: 435,431
+  - Conflicting repeated keys: 1,179,074
+  - Rows collapsed: 2,195,960
+  - Minimum scenario total: 24,682,486
+  - Maximum scenario total: 34,402,738
+  - Sum scenario total: 39,605,099
+  - Selected maximum scenario total: 34,402,738
+  - Output validation errors: 0
+- **Verification status:** Hadoop execution and output validation passed. The analytical assumption still requires explicit project approval and interpretation.
+
 ## Change history
 
 | Date | Change |
 |---|---|
 | 19 Dec 2026 | Initial decision log created; D-001 through D-013 recorded. |
 | 19 Dec 2026 | D-014 was added after using OULAD dataset |
+| 24 Dec 2026 | D-016 proposed; VLE duplicate-resolution and click aggregation policy documented following full Hadoop execution and validation. |
 
 
 *Update this file whenever a material architecture, security, scope, or deployment decision is made. Update the roadmap separately when milestone status changes.*
