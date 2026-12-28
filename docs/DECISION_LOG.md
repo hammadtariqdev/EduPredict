@@ -169,7 +169,7 @@ For each decision, record:
 ### D-014 — Use OULAD as the initial real-world learning analytics dataset
 
 **Date:** 19 December 2026  
-**Status:** Selected; download and validation pending
+**Status:** Selected; extraction and initial structural checks completed; semantic validation in progress
 
 **Decision:** Use the Open University Learning Analytics Dataset (OULAD) as the initial real-world dataset for EduPredict's educational analytics and machine-learning work. Prefer the official Open University source or its official UCI repository mirror over third-party Kaggle copies.
 
@@ -194,6 +194,31 @@ For each decision, record:
 6. Keep the small existing Hadoop test CSV files as infrastructure fixtures; do not replace them with OULAD.
 
 **Implementation consequence:** Keep the original downloaded archive under `data/raw/` and place the extracted source files under `data/raw/oulad/`. Any cleaned or transformed versions must be stored separately under the project's processed-data structure. The dataset is not considered validated until the checks above pass.
+
+
+## D-015 — Use day-28 course withdrawal risk as the first ML demonstration
+
+- **Date:** 23 December 2026
+- **Status:** Accepted as the initial modelling objective; implementation pending
+- **Context:** EduPredict needs a concrete, reproducible prediction task using
+  the selected OULAD research dataset.
+- **Decision:** Use information available through presentation-relative day 28
+  to predict the eventual `Withdrawn` course outcome for a student who is still
+  enrolled at the checkpoint.
+- **Prediction unit:** One student in one course presentation, identified by
+  `(code_module, code_presentation, id_student)`.
+- **Reasoning:** A fixed early checkpoint makes feature availability explicit
+  and provides a measurable early-intervention use case.
+- **Limitations:** This is course-withdrawal prediction in OULAD, not a claim
+  to predict permanent institutional dropout. Cohort eligibility and
+  withdrawal-date semantics must be validated. OULAD does not provide a
+  score-publication timestamp, so assessment scores will not be assumed
+  available at day 28 in the baseline model.
+- **Data-quality consequence:** Repeated VLE composite keys must be classified
+  before click aggregation. Original source files remain unchanged.
+- **Verification:** Implement the day-28 cutoff consistently, validate the
+  eligible cohort, document feature calculations, prevent target leakage and
+  evaluate the model using held-out students.
 
 ## D-016 — Define a duplicate-resolution policy for VLE click aggregation
 
@@ -222,12 +247,14 @@ For each decision, record:
   - Output validation errors: 0
 - **Verification status:** Hadoop execution and output validation passed. The analytical assumption still requires explicit project approval and interpretation.
 
+
 ## Change history
 
 | Date | Change |
 |---|---|
 | 19 Dec 2026 | Initial decision log created; D-001 through D-013 recorded. |
-| 19 Dec 2026 | D-014 was added after using OULAD dataset |
+| 19 Dec 2026 | D-014 added after selecting OULAD as the initial research dataset. |
+| 23 Dec 2026 | D-015 added; day-28 course withdrawal risk selected as the initial ML objective. |
 | 24 Dec 2026 | D-016 proposed; VLE duplicate-resolution and click aggregation policy documented following full Hadoop execution and validation. |
 
 
