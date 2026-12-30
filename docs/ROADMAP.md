@@ -341,7 +341,7 @@ been reviewed and the policy is explicitly approved or revised.
 
 - [ ] Review and approve or revise the provisional aggregation policy recorded in D-016 of `docs/DECISION_LOG.md`.
 
-- [ ] Day-28 cohort definition and withdrawal-feature rules implemented and validated.
+- [x] Day-28 cohort definition and withdrawal-feature rules implemented and validated through Jobs 3 and 4.
 - [ ] Academic performance prediction model trained and evaluated.
 - [ ] Withdrawal-risk prediction model trained and evaluated.
 - [ ] Course-demand forecasting implemented, if time and data permit.
@@ -400,6 +400,8 @@ The following is a revised priority-based roadmap based on work verified through
 - [x] Upload `studentVle.csv` to HDFS at `/edupredict/input/oulad/studentVle.csv`.
 - [x] Implement and run the VLE duplicate-classification MapReduce job.
 - [x] Implement, test and run the VLE aggregation MapReduce job.
+- [x] Implement and run day-28 VLE engagement aggregation through Hadoop Streaming/YARN.
+- [x] Integrate the eligible day-28 withdrawal cohort and validate its HDFS output through Hadoop Streaming/YARN.
 - [ ] Review and approve or revise the provisional VLE aggregation policy recorded in D-016.
 - [ ] Review the institutional student/application schema against the original Aptech specification.
 - [ ] Set up MongoDB and verify required CRUD operations.
@@ -411,15 +413,17 @@ The following is a revised priority-based roadmap based on work verified through
 
 ### Phase 3 — Cohort features, Big Data processing and machine learning
 
-**Status: Two full-dataset VLE MapReduce jobs complete. Day-28 features and prediction models remain pending.**
+**Status: Four Hadoop jobs complete, including the validated day-28 engagement dataset and withdrawal cohort. Model development and evaluation remain pending.**
 
 - [x] Demonstrate full OULAD VLE input and output through HDFS.
 - [x] Classify repeated VLE composite keys using Hadoop MapReduce.
 - [x] Aggregate VLE records using Hadoop MapReduce.
 - [x] Validate aggregation output and retain alternative totals for sensitivity analysis.
-- [ ] Finalise the day-28 cohort definition and feature-generation rules.
-- [ ] Implement and validate the day-28 analytical dataset.
-- [ ] Define the prediction target and prevent post-outcome information leakage.
+- [x] Implement and validate day-28 VLE engagement aggregation (Job 3).
+- [x] Finalise and implement the day-28 cohort eligibility, withdrawal target and feature-generation rules (Job 4).
+- [x] Validate the integrated day-28 analytical dataset, including zero-filled eligible records without VLE activity.
+- [x] Define the prediction target and exclude post-outcome information from model features.
+- [ ] Review and approve or revise the provisional VLE aggregation policy recorded in D-016.
 - [ ] Build a baseline withdrawal-risk prediction model.
 - [ ] Build academic performance prediction if the required labels and time permit.
 - [ ] Evaluate models with suitable metrics and a defensible validation strategy.
@@ -586,18 +590,18 @@ When time is limited, use this order:
 
 ## 11. Immediate next actions
 
-The local single-PC Hadoop foundation and both full-dataset VLE MapReduce jobs are verified. The next work should focus on turning the processed VLE data into a defensible day-28 analytical dataset and completing the minimum academic application/model requirements.
+The single-PC Hadoop foundation and four-job analytical pipeline are verified. The day-28 withdrawal cohort is now available as a validated HDFS dataset. The next priority is to develop and evaluate a defensible baseline withdrawal-risk model while progressing the minimum academic application requirements.
 
 1. [ ] Review the maximum-value VLE aggregation policy, its limitations and sensitivity totals; approve or revise D-016 in `docs/DECISION_LOG.md`.
-2. [ ] Finalise the day-28 cohort definition, target label and feature rules. Explicitly prevent features from using information recorded after the prediction point.
-3. [ ] Implement and validate the day-28 cohort/feature dataset.
-4. [ ] Build and evaluate a baseline withdrawal-risk prediction model.
+2. [ ] Build a baseline day-28 withdrawal-risk prediction model using the validated Job 4 dataset.
+3. [ ] Split training and evaluation data by pseudonymised student identity to prevent the same student appearing across both sets.
+4. [ ] Evaluate class imbalance and suitable classification metrics; document model performance and limitations.
 5. [ ] Review the Aptech specification and prioritise the minimum required MongoDB, FastAPI, authentication and student-record workflow.
 6. [ ] Complete the required statistical analysis and Tableau evidence using validated data.
 7. [ ] Clarify and address the real-time processing and Apache Server requirements.
 8. [ ] Reserve the final days for integration, testing, diagrams, documentation and submission packaging.
 
-**Current status (24 December 2026):** Hadoop 3.5.0, HDFS, YARN and the local WordCount foundation are verified on Fedora. All seven OULAD CSV files have been extracted and audited. The `studentVle.csv` source has been uploaded to HDFS. The VLE duplicate-classification and aggregation MapReduce jobs have both completed against the full dataset, and the aggregation output passed inspection with zero validation errors. Day-28 feature generation, prediction models, institutional application/database functionality, dashboards, real-time processing clarification and full end-to-end integration remain unfinished.
+**Current status (30 December 2026):** Hadoop 3.5.0, HDFS, YARN and the local WordCount foundation are verified on Fedora. All seven OULAD CSV files have been extracted and audited. The `studentVle.csv` source has been uploaded to HDFS. Four Hadoop jobs have completed their implementation and validation milestones, including day-28 VLE engagement aggregation and withdrawal cohort integration. The Job 4 output contains 27,421 eligible records and passed independent HDFS validation. Model training and evaluation, institutional application/database functionality, dashboards, real-time processing clarification and full end-to-end integration remain unfinished.
 
 ---
 
@@ -704,12 +708,69 @@ Initial profiling and referential checks do not constitute complete semantic val
 ### Remaining analytical work
 
 - [ ] Review and approve or revise the provisional aggregation policy recorded in D-016.
-- [ ] Finalise day-28 cohort inclusion/exclusion rules.
-- [ ] Define the withdrawal target label and prediction point.
-- [ ] Define feature availability at the prediction point to avoid leakage.
-- [ ] Generate and validate the day-28 feature dataset.
+- [x] Finalise day-28 cohort inclusion/exclusion rules.
+- [x] Define the withdrawal target label and prediction point.
+- [x] Define feature availability at the prediction point to avoid leakage.
+- [x] Generate and validate the day-28 feature dataset through Jobs 3 and 4.
 - [ ] Train and evaluate a baseline withdrawal-risk model.
-- [ ] Preserve reproducible scripts, model metrics and evidence.
+- [ ] Preserve reproducible model-training scripts, evaluation metrics and evidence.
+
+---
+
+---
+
+<!-- ANALYTICAL-PIPELINE-UPDATE-20261230 -->
+
+## Analytical Pipeline Implementation Update — 30 December 2026
+
+### Completed Hadoop jobs
+
+| Job | Description | HDFS output |
+|---|---|---|
+| Job 1 | VLE duplicate classification | `/edupredict/output/vle-quality-run-1` |
+| Job 2 | VLE duplicate aggregation using the provisional maximum policy | `/edupredict/output/vle-aggregation-max-run-1` |
+| Job 3 | Day-28 VLE engagement aggregation | `/edupredict/output/vle-engagement-day28-run-1` |
+| Job 4 | Day-28 withdrawal cohort integration | `/edupredict/output/withdrawal-cohort-day28-run-1` |
+
+All four jobs have completed their current implementation and validation milestones. Jobs 3 and 4 were executed through the actual Hadoop Streaming/YARN environment.
+
+### Job 3 — VLE engagement
+
+- Processed the selected Job 2 output.
+- Generated 28,792 student-course-presentation engagement records.
+- Applied the day-28 cutoff and the documented negative-day and zero-click handling rules.
+- Independent output validation passed with zero errors.
+
+### Job 4 — Withdrawal cohort
+
+- Integrated student information, registration information, course metadata and Job 3 engagement features.
+- Generated 27,421 eligible cohort records.
+- Preserved 877 eligible records without qualifying VLE activity using zero-filled engagement features.
+- Produced 5,012 positive and 22,409 negative targets.
+- Used stable HMAC-SHA256 student pseudonyms rather than emitting raw student identifiers.
+- Independent HDFS output validation passed with zero schema, numeric or feature consistency errors.
+
+HDFS output:
+
+`/edupredict/output/withdrawal-cohort-day28-run-1`
+
+Execution log:
+
+`reports/withdrawal_cohort_20261230_143429.log`
+
+### Remaining analytical work
+
+1. Develop the initial day-28 withdrawal-risk model.
+2. Split training and evaluation data by pseudonymised student identity.
+3. Evaluate class imbalance and appropriate classification metrics.
+4. Document model performance, limitations and interpretation.
+5. Integrate model outputs into the dashboard and application workflow.
+
+### Scope clarification
+
+The current completed analytical pipeline ends at Job 4, the validated cohort-generation job. Model training, model evaluation and dashboard integration are not yet complete.
+
+D-016's maximum-value duplicate aggregation policy remains Proposed and should not be described as an approved data policy.
 
 ---
 

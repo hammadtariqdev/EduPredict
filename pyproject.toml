@@ -1,0 +1,28 @@
+
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+
+[tool.ruff.format]
+indent-style = "space"
+quote-style = "double"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.poe.tasks]
+format = "ruff format --check hadoop/jobs/vle_engagement hadoop/jobs/withdrawal_cohort"
+format-fix = "ruff format hadoop/jobs/vle_engagement hadoop/jobs/withdrawal_cohort"
+lint = "ruff check hadoop/jobs/vle_engagement hadoop/jobs/withdrawal_cohort"
+lint-fix = "ruff check --fix hadoop/jobs/vle_engagement hadoop/jobs/withdrawal_cohort"
+compile = "python3 -m compileall -q hadoop"
+
+test-vle = "python3 hadoop/jobs/vle_engagement/test_pipeline.py"
+test-withdrawal = "python3 hadoop/jobs/withdrawal_cohort/test_pipeline.py"
+test-validator = "python3 hadoop/jobs/withdrawal_cohort/test_validator.py"
+
+[tool.poe.tasks.test]
+sequence = ["test-vle", "test-withdrawal", "test-validator"]
+
+[tool.poe.tasks.check]
+sequence = ["format", "lint", "compile", "test"]

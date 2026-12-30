@@ -1,8 +1,8 @@
 # EduPredict — Architecture Decision Log
 
-**Project:** EduPredict — Big Data Educational Analytics and Prediction System  
-**Academic deadline:** 6 January 2027  
-**Log started:** 19 December 2026  
+**Project:** EduPredict — Big Data Educational Analytics and Prediction System
+**Academic deadline:** 6 January 2027
+**Log started:** 19 December 2026
 **Status:** Active
 
 This file records why important technical and scope decisions were made. The project roadmap tracks milestones and completion; this log preserves the reasoning behind decisions. Do not silently rewrite an accepted decision. Add a superseding decision if circumstances change.
@@ -168,7 +168,7 @@ For each decision, record:
 
 ### D-014 — Use OULAD as the initial real-world learning analytics dataset
 
-**Date:** 19 December 2026  
+**Date:** 19 December 2026
 **Status:** Selected; extraction and initial structural checks completed; semantic validation in progress
 
 **Decision:** Use the Open University Learning Analytics Dataset (OULAD) as the initial real-world dataset for EduPredict's educational analytics and machine-learning work. Prefer the official Open University source or its official UCI repository mirror over third-party Kaggle copies.
@@ -259,3 +259,64 @@ For each decision, record:
 
 
 *Update this file whenever a material architecture, security, scope, or deployment decision is made. Update the roadmap separately when milestone status changes.*
+
+---
+
+## D-017 — Day-28 Withdrawal Cohort Implementation
+
+**Status:** Accepted
+**Date:** 30 December 2026
+
+### Context
+
+The project requires a reproducible, day-28 dataset for predicting whether a student will subsequently withdraw from an individual OULAD course presentation.
+
+### Decision
+
+Implement the day-28 cohort as Job 4, a map-only Hadoop Streaming job consuming the Job 3 VLE engagement output and the relevant OULAD student, registration and course data.
+
+Eligibility and target derivation follow these rules:
+
+- Registration date must exist and be on or before day 28.
+- A `Withdrawn` record is a positive target only when its unregistration date is after day 28.
+- A supported non-withdrawn outcome is a negative target only when its unregistration date is missing.
+- Records that do not satisfy these rules are excluded.
+- Unregistration date is used for eligibility and target derivation only; it is not a model feature.
+
+The output uses a stable HMAC-SHA256 pseudonym derived from the raw student identifier and a locally stored secret. Raw student identifiers are not emitted.
+
+Assessment-derived features are excluded from the initial baseline because their availability at the day-28 prediction point cannot currently be established from the available publication-timing information.
+
+### Validation evidence
+
+The real Hadoop Streaming job completed successfully through YARN on 30 December 2026.
+
+Output:
+
+`/edupredict/output/withdrawal-cohort-day28-run-1`
+
+The independent validator confirmed:
+
+- 27,421 cohort records.
+- 27,421 unique student-course-presentation keys.
+- 5,012 positive withdrawal targets.
+- 22,409 negative targets.
+- Zero duplicate keys.
+- Zero schema errors.
+- Zero numeric validation errors.
+- Zero feature consistency errors.
+
+### Consequences
+
+- The day-28 cohort-generation pipeline is implemented.
+- Subsequent model evaluation must use student-level grouping to avoid leakage across presentations.
+- The HMAC secret must remain outside version control.
+- The baseline model and its evaluation remain outstanding.
+
+---
+
+### Implementation clarification — D-015 and D-016
+
+D-015's day-28 withdrawal-risk objective has now been implemented as the Job 4 cohort-generation pipeline. This does not mean the predictive model itself has been trained or evaluated.
+
+D-016's maximum-value VLE duplicate aggregation policy remains **Proposed**. Its implementation in the current pipeline does not constitute final approval of the policy. The minimum, maximum and sum sensitivity figures remain documented for later review.

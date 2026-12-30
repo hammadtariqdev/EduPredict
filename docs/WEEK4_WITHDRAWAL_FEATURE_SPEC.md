@@ -315,4 +315,127 @@ This specification is ready for implementation when:
 - The resulting dataset can be reproduced from the original OULAD files.
 
 ---
-**Document status:** Initial specification — source dataset audit and VLE quality/aggregation jobs completed. The maximum-based aggregation policy remains provisional under D-016. Day-28 feature calculations, cohort eligibility, assessment-feature availability and final dataset integration remain pending implementation and validation.
+**Original specification status at drafting:** Source dataset audit and VLE quality/aggregation jobs were completed. The maximum-based aggregation policy remains provisional under D-016. Day-28 feature calculations, cohort eligibility, assessment-feature availability and final dataset integration were pending at that stage. See the implementation update below for the current status.
+
+---
+
+<!-- JOB4-IMPLEMENTATION-UPDATE -->
+
+## Implementation Update — 30 December 2026
+
+**Status:** Day-28 withdrawal cohort generation is implemented and validated through Hadoop Streaming on YARN. Baseline model development remains pending.
+
+### Implemented Hadoop pipeline
+
+The current analytical pipeline consists of four Hadoop jobs:
+
+| Job | Purpose | Status |
+|---|---|---|
+| Job 1 | VLE duplicate classification | Completed |
+| Job 2 | VLE duplicate aggregation | Completed |
+| Job 3 | Day-28 VLE engagement aggregation | Completed |
+| Job 4 | Day-28 withdrawal cohort integration | Completed |
+
+Job 4 is a map-only Hadoop Streaming job. It integrates student, registration, course and Job 3 engagement information into a pseudonymised cohort.
+
+### Day-28 eligibility rules implemented
+
+A student-course-presentation record is eligible when:
+
+- A registration date exists and is on or before day 28.
+- A withdrawn record has an unregistration date strictly after day 28.
+- A non-withdrawn record has no recorded unregistration date and has a supported final outcome.
+
+The following records are excluded:
+
+- Missing registration date.
+- Registration after day 28.
+- Withdrawal on or before day 28.
+- Withdrawn outcome with missing unregistration date.
+- Non-withdrawn outcome with a recorded unregistration date.
+- Unsupported outcomes.
+
+`date_unregistration` is used only for eligibility and target derivation. It is not emitted as a model feature.
+
+### Job 3 feature semantics
+
+- Interactions after day 28 are excluded.
+- Negative-day interactions contribute to total clicks, active days, unique resources and activity-type diversity.
+- Negative-day interactions are excluded from weekly click features.
+- Zero-click interactions still contribute to active days and unique resources.
+- Unknown activity types are excluded from activity-type diversity, while their interactions remain available to other metrics.
+- Students without qualifying VLE activity are retained by Job 4 with zero-filled engagement features.
+
+Weekly click windows are days 0–6, 7–13, 14–20 and 21–28.
+
+### Assessment feature decision
+
+Assessment-derived features are excluded from the initial baseline. The available assessment data does not provide a suitable publication timestamp to establish whether each assessment result would have been available at the day-28 prediction point. Including these features without resolving that timing could introduce temporal leakage.
+
+### Output schema
+
+Job 4 emits 19 headerless TSV fields:
+
+1. `student_key`
+2. `code_module`
+3. `code_presentation`
+4. `total_clicks`
+5. `active_days`
+6. `unique_resources`
+7. `activity_type_diversity`
+8. `average_daily_clicks`
+9. `week_1_clicks`
+10. `week_2_clicks`
+11. `week_3_clicks`
+12. `week_4_clicks`
+13. `registration_day`
+14. `previous_attempts`
+15. `studied_credits`
+16. `age_band`
+17. `highest_education`
+18. `module_duration`
+19. `withdrawal_risk`
+
+Missing `age_band` and `highest_education` values are normalised to `Unknown`.
+
+### Student identity protection
+
+The raw OULAD `id_student` is not emitted. Job 4 generates a stable student-level pseudonym using HMAC-SHA256 and a locally stored secret. The same student receives the same pseudonym across course presentations, supporting student-level grouping during later model evaluation.
+
+The secret is stored outside the repository and is not hardcoded into the mapper or committed to Git.
+
+### Job 4 execution and validation results
+
+HDFS output:
+
+`/edupredict/output/withdrawal-cohort-day28-run-1`
+
+The actual Hadoop Streaming job completed successfully through YARN.
+
+| Metric | Validated result |
+|---|---:|
+| Input student records | 32,593 |
+| Eligible cohort records | 27,421 |
+| Eligible records with VLE activity | 26,544 |
+| Eligible records without VLE activity | 877 |
+| Excluded records | 5,172 |
+| Withdrawn target (`1`) | 5,012 |
+| Non-withdrawn target (`0`) | 22,409 |
+| Duplicate cohort keys | 0 |
+| Schema errors | 0 |
+| Numeric validation errors | 0 |
+| Feature consistency errors | 0 |
+
+The independent HDFS output validator passed with 27,421 records and 27,421 unique student-course-presentation keys.
+
+The validator checks output structure, pseudonym format, numeric constraints, duplicate keys and selected feature consistency. It does not independently prove every semantic property of the source data or verify pseudonyms against the original student identifiers.
+
+### Remaining work
+
+- Develop and evaluate the initial day-28 withdrawal-risk model.
+- Use student-level grouping when splitting data to prevent the same pseudonym appearing across training and test sets.
+- Evaluate class imbalance and suitable metrics.
+- Document model limitations and prediction interpretation.
+- Connect the validated cohort to the remaining application and dashboard workflow.
+
+No additional Hadoop job beyond Job 4 is part of the current baseline pipeline.
