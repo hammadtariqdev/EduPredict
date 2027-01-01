@@ -775,3 +775,21 @@ D-016's maximum-value duplicate aggregation policy remains Proposed and should n
 ---
 
 *End of roadmap.*
+
+## Progress update — 1 January 2027
+
+### Machine-learning withdrawal baseline
+
+- [x] Implement preprocessing and feature/target/group separation.
+- [x] Implement student-grouped development/test splitting.
+- [x] Implement grouped cross-validation and model comparison.
+- [x] Implement out-of-fold predictions.
+- [x] Train and evaluate the selected logistic-regression baseline.
+- [x] Save the trained pipeline and threshold as a model artifact.
+- [x] Add automated ML unit tests.
+- [x] Verify all 60 ML tests.
+- [x] Verify Ruff lint and formatting.
+- [ ] Integrate the model into the application and dashboard.
+- [ ] Complete end-to-end project verification.
+
+The baseline is an academic implementation milestone, not a claim that the complete EduPredict application is finished.
